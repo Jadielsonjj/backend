@@ -16,8 +16,11 @@ function detectCategory(name) {
   return 'eletronicos';
 }
 
-async function scrapeAmazon(query) {
-  const url = 'https://' + AMAZON_DOMAIN + '/s?k=' + encodeURIComponent(query);
+async function scrapeAmazon(query, pagina = 1) {
+  let url = 'https://' + AMAZON_DOMAIN + '/s?k=' + encodeURIComponent(query);
+  if (pagina > 1) {
+    url += `&page=${pagina}`;
+  }
   let browser;
   try {
     browser = await puppeteer.launch({
@@ -118,27 +121,32 @@ module.exports = async (req, res) => {
     return;
   }
   const q = req.query.termo || req.query.q;
-  const limit = req.query.limit || 20;
+  const limit = parseInt(req.query.limit) || 20;
+  const pagina = parseInt(req.query.pagina) || 1;
   if (!q) {
     res.status(400).json({ error: 'Parametro "termo" ou "q" e obrigatorio' });
     return;
   }
   try {
-    let products = await scrapeAmazon(q);
+    let products = await scrapeAmazon(q, pagina);
     if (!Array.isArray(products) || products.length === 0) {
       res.status(500).json({ success: false, error: 'Erro ao buscar produtos reais. Nenhum resultado encontrado.' });
       return;
     }
-    products = products.slice(0, limit);
+    // Não precisa mais de offset, pois cada página já traz produtos diferentes
+    const paginatedProducts = products.slice(0, limit);
     if (req.query.array === '1') {
-      res.json(products);
+      res.json(paginatedProducts);
       return;
     }
     res.json({
       success: true,
       query: q,
       total: products.length,
-      results: products,
+      pagina,
+      limit,
+      results: paginatedProducts,
+      hasMore: products.length === limit
     });
   } catch (error) {
     res.status(500).json({ success: false, error: 'Erro ao buscar produtos reais.' });

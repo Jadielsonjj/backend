@@ -3,7 +3,7 @@
 
 const axios = require('axios');
 
-const API_URL = 'http://localhost:3000/api';
+const API_URL = 'https://backend-production-811b.up.railway.app/api';
 
 async function testAPI() {
   console.log('🧪 Testando API de scraping...\n');
@@ -31,7 +31,7 @@ async function testAPI() {
 
     // Teste 3: Health check
     console.log('\n3. Testando health check...');
-    const response3 = await axios.get('http://localhost:3000/health');
+    const response3 = await axios.get('https://backend-production-811b.up.railway.app/health');
     console.log('   Status:', response3.status);
     console.log('   Response:', response3.data);
 
